@@ -7,7 +7,7 @@ set -euo pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "$0")" && pwd -P)
 PROJECT_DIR=$(cd -- "$SCRIPT_DIR/.." && pwd -P)
 IMPORT_COMMAND="$PROJECT_DIR/venv/bin/cricket-import"
-SAMPLES_DIR="$PROJECT_DIR/data/samples"
+SAMPLES_DIR="$PROJECT_DIR/data/test-samples"
 
 declare -a sample_folders=(
     "T20-EXAMPLE-2026"

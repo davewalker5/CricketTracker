@@ -314,8 +314,8 @@ All new columns are optional, so legacy Hundred CSV files remain importable. Whe
 
 Self-contained examples are available in:
 
-- `data/samples/T20-EXAMPLE-2026`
-- `data/samples/ODI-EXAMPLE-2026`
+- `data/test-samples/T20-EXAMPLE-2026`
+- `data/test-samples/ODI-EXAMPLE-2026`
 
 Import each folder in dependency order:
 

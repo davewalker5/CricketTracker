@@ -1282,7 +1282,7 @@ def test_limited_overs_sample_dataset_imports_end_to_end(
     :param result_method: Expected calculated result method.
     :return: None.
     """
-    folder = Path(__file__).parents[1] / "data" / "samples" / folder_name
+    folder = Path(__file__).parents[1] / "data" / "test-samples" / folder_name
     results = import_dataset_folder(service, folder)
 
     assert all(not result.errors for result in results.values())
