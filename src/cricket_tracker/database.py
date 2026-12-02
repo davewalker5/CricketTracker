@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import contextmanager, redirect_stdout
+from datetime import datetime
 from io import StringIO
 from pathlib import Path
 from typing import Iterator
@@ -54,6 +55,10 @@ def apply_migrations(path: Path | str | None = None) -> None:
     :return: None.
     """
     from yoyo import get_backend, read_migrations
+
+    # Yoyo binds datetime values for migration locks and logs. Preserve SQLite's
+    # existing timestamp format without relying on its deprecated default adapter.
+    sqlite3.register_adapter(datetime, lambda value: value.isoformat(" "))
 
     target = Path(path).expanduser() if path is not None else database_path()
     try:

@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
+import ast
 import csv
 import io
-import sqlite3
-import ast
 import runpy
+import sqlite3
 from pathlib import Path
 
 import pandas as pd
 import pytest
 import yoyo
 
-from cricket_tracker.database import apply_migrations
-
 from cricket_tracker import app as tracker_app
 from cricket_tracker.cli import streamlit_entrypoint
+from cricket_tracker.database import apply_migrations
 from cricket_tracker.exports import DATASETS, export_csv
 from cricket_tracker.formats import format_delivery_count
 from cricket_tracker.imports import CricketImporter
@@ -30,7 +29,8 @@ from cricket_tracker.standings import (
 
 
 def test_migrations_do_not_print_sql_results(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Keep routine SQLite migration result sets out of startup output.
 
@@ -50,7 +50,8 @@ def test_migrations_do_not_print_sql_results(
 
 
 def test_simplified_status_migration_normalises_existing_innings(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Convert every legacy terminal conclusion to completed safely."""
     connection = sqlite3.connect(tmp_path / "status-migration.db")
@@ -97,7 +98,9 @@ def test_simplified_status_migration_normalises_existing_innings(
         "SELECT completed, innings_status FROM innings ORDER BY id"
     ).fetchall()
     assert [(row["completed"], row["innings_status"]) for row in rows] == [
-        (1, "completed"), (1, "completed"), (1, "completed"),
+        (1, "completed"),
+        (1, "completed"),
+        (1, "completed"),
     ]
     with pytest.raises(sqlite3.IntegrityError):
         connection.execute(
@@ -111,7 +114,8 @@ def test_simplified_status_migration_normalises_existing_innings(
 
 
 def test_postponed_status_migration_normalises_existing_matches(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Retain postponed fixtures while converting them to scheduled."""
     connection = sqlite3.connect(tmp_path / "match-status-migration.db")
@@ -164,7 +168,8 @@ def test_postponed_status_migration_normalises_existing_matches(
 
 
 def test_title_case_status_migration_normalises_existing_innings(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Preserve innings while converting every status to its display label."""
     connection = sqlite3.connect(tmp_path / "status-case-migration.db")
@@ -207,7 +212,10 @@ def test_title_case_status_migration_normalises_existing_innings(
         "SELECT innings_status FROM innings ORDER BY id"
     ).fetchall()
     assert [row["innings_status"] for row in statuses] == [
-        "Not Started", "In Progress", "Completed", "Abandoned",
+        "Not Started",
+        "In Progress",
+        "Completed",
+        "Abandoned",
     ]
     with pytest.raises(sqlite3.IntegrityError):
         connection.execute(
@@ -239,20 +247,36 @@ def complete_match(service: CricketService, core: dict[str, int]) -> None:
     :return: None.
     """
     service.save_innings(
-        match_id=core["match"], innings_number=1, batting_team_id=core["home"],
-        bowling_team_id=core["away"], runs=150, wickets=6, balls=100,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=150,
+        wickets=6,
+        balls=100,
     )
     service.save_innings(
-        match_id=core["match"], innings_number=2, batting_team_id=core["away"],
-        bowling_team_id=core["home"], runs=137, wickets=8, balls=100,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=137,
+        wickets=8,
+        balls=100,
     )
     service.save_match(
-        entity_id=core["match"], competition_id=core["competition"],
-        match_date="2026-07-20", venue_id=core["venue"],
-        home_team_id=core["home"], away_team_id=core["away"],
-        match_stage="League", match_status="Completed",
-        winning_team_id=core["home"], result_type="Runs",
-        result_margin_value=13, result_margin_type="Runs",
+        entity_id=core["match"],
+        competition_id=core["competition"],
+        match_date="2026-07-20",
+        venue_id=core["venue"],
+        home_team_id=core["home"],
+        away_team_id=core["away"],
+        match_stage="League",
+        match_status="Completed",
+        winning_team_id=core["home"],
+        result_type="Runs",
+        result_margin_value=13,
+        result_margin_type="Runs",
     )
 
 
@@ -263,7 +287,8 @@ def test_initial_schema_is_cricket_native(connection: sqlite3.Connection) -> Non
     :return: None.
     """
     tables = {
-        row["name"] for row in connection.execute(
+        row["name"]
+        for row in connection.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'"
         )
     }
@@ -295,9 +320,7 @@ def test_initial_schema_is_cricket_native(connection: sqlite3.Connection) -> Non
         assert "notes" not in columns
     ruleset_columns = {
         row["name"]
-        for row in connection.execute(
-            "PRAGMA table_info(competition_rulesets)"
-        )
+        for row in connection.execute("PRAGMA table_info(competition_rulesets)")
     }
     assert "notes" not in ruleset_columns
     assert "match_format_id" in ruleset_columns
@@ -346,9 +369,10 @@ def test_format_delivery_count_uses_cricket_over_notation(
     :return: None.
     """
     # The remainder after complete overs is displayed after the separator.
-    assert format_delivery_count(
-        legal_balls, limit_unit="overs", balls_per_over=6
-    ) == expected
+    assert (
+        format_delivery_count(legal_balls, limit_unit="overs", balls_per_over=6)
+        == expected
+    )
 
 
 def test_format_delivery_count_preserves_hundred_display() -> None:
@@ -357,9 +381,9 @@ def test_format_delivery_count_preserves_hundred_display() -> None:
     :return: None.
     """
     # Ball-based formats do not require or use an over size.
-    assert format_delivery_count(
-        69, limit_unit="balls", balls_per_over=None
-    ) == "69 balls"
+    assert (
+        format_delivery_count(69, limit_unit="balls", balls_per_over=None) == "69 balls"
+    )
 
 
 def test_innings_list_uses_its_ruleset_match_format(
@@ -375,9 +399,7 @@ def test_innings_list_uses_its_ruleset_match_format(
         row for row in service.list_match_formats() if row["code"] == "T20"
     )
     # Reassociate the fixture ruleset to prove display is driven by format metadata.
-    service.repo.rulesets.update(
-        core["ruleset"], {"match_format_id": t20_format["id"]}
-    )
+    service.repo.rulesets.update(core["ruleset"], {"match_format_id": t20_format["id"]})
     service.save_innings(
         match_id=core["match"],
         innings_number=1,
@@ -439,9 +461,7 @@ def test_match_format_drives_default_innings_allocation(
 
     # Null match overrides deliberately inherit the selected format definition.
     assert service.effective_innings_balls(core["match"]) == expected_balls
-    match = next(
-        row for row in service.list_matches() if row["id"] == core["match"]
-    )
+    match = next(row for row in service.list_matches() if row["id"] == core["match"])
     assert match["effective_delivery_display"] == expected_display
 
 
@@ -517,9 +537,14 @@ def test_derived_innings_conclusions_are_not_allowed_as_statuses(
     for status in ("all_out", "target_reached", "innings_limit_reached"):
         with pytest.raises(ValidationError, match="Innings status must be one of"):
             service.save_innings(
-                match_id=core["match"], innings_number=1,
-                batting_team_id=core["home"], bowling_team_id=core["away"],
-                runs=100, wickets=5, balls=80, innings_status=status,
+                match_id=core["match"],
+                innings_number=1,
+                batting_team_id=core["home"],
+                bowling_team_id=core["away"],
+                runs=100,
+                wickets=5,
+                balls=80,
+                innings_status=status,
             )
 
 
@@ -529,9 +554,12 @@ def test_postponed_is_not_an_allowed_match_status(
     """Represent a fixture moved to another date as scheduled."""
     with pytest.raises(ValidationError, match="Match status must be one of"):
         service.save_match(
-            entity_id=core["match"], competition_id=core["competition"],
-            match_date="2026-07-21", venue_id=core["venue"],
-            home_team_id=core["home"], away_team_id=core["away"],
+            entity_id=core["match"],
+            competition_id=core["competition"],
+            match_date="2026-07-21",
+            venue_id=core["venue"],
+            home_team_id=core["home"],
+            away_team_id=core["away"],
             match_status="Postponed",
         )
 
@@ -699,9 +727,12 @@ def test_revised_target_drives_dls_wicket_result(
     assert result["result_type"] == "Wickets"
     assert result["result_margin_value"] == 5
     assert result["result_method"] == "DLS"
-    assert service.result_description(
-        {**result, "winning_team_name": "Oval Invincibles Men"}
-    ) == "Oval Invincibles Men won by 5 wickets using the DLS method"
+    assert (
+        service.result_description(
+            {**result, "winning_team_name": "Oval Invincibles Men"}
+        )
+        == "Oval Invincibles Men won by 5 wickets using the DLS method"
+    )
 
 
 @pytest.mark.parametrize(
@@ -742,9 +773,7 @@ def test_terminal_match_status_calculates_non_numeric_result(
     assert result["result_source"] == "Calculated"
     assert service.result_description(result) == description
     # Placeholder innings must not invalidate an outcome determined by match status.
-    service.save_innings(
-        match_id=core["match"], innings_number=1, completed=False
-    )
+    service.save_innings(match_id=core["match"], innings_number=1, completed=False)
     assert service.repo.matches.get(core["match"])["result_type"] == result_type
 
 
@@ -795,9 +824,10 @@ def test_manual_super_over_winner_overrides_calculated_tie(
     result = service.repo.matches.get(core["match"])
     assert result["result_source"] == "Manual"
     assert service.derive_match_result(core["match"])["result_type"] == "Tie"
-    assert service.result_description(
-        {**result, "winning_team_name": "London Spirit Men"}
-    ) == "Match tied; London Spirit Men won the Super Over"
+    assert (
+        service.result_description({**result, "winning_team_name": "London Spirit Men"})
+        == "Match tied; London Spirit Men won the Super Over"
+    )
 
 
 def test_abandonment_uses_its_own_ruleset_points(
@@ -824,9 +854,7 @@ def test_abandonment_uses_its_own_ruleset_points(
     )
 
     # Both teams receive the competition's explicit abandonment allocation.
-    table = calculate_standings(
-        service.repo.connection, core["competition"]
-    )
+    table = calculate_standings(service.repo.connection, core["competition"])
     assert all(row["points"] == 3 for row in table)
     assert all(row["no_result"] == 1 for row in table)
 
@@ -841,14 +869,24 @@ def test_tie_break_winner_receives_win_points_in_standings(
     :return: None.
     """
     service.save_innings(
-        match_id=core["match"], innings_number=1,
-        batting_team_id=core["home"], bowling_team_id=core["away"],
-        runs=150, wickets=7, balls=100, completed=True,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=150,
+        wickets=7,
+        balls=100,
+        completed=True,
     )
     service.save_innings(
-        match_id=core["match"], innings_number=2,
-        batting_team_id=core["away"], bowling_team_id=core["home"],
-        runs=150, wickets=8, balls=100, completed=True,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=150,
+        wickets=8,
+        balls=100,
+        completed=True,
     )
     service.save_match(
         entity_id=core["match"],
@@ -865,9 +903,7 @@ def test_tie_break_winner_receives_win_points_in_standings(
         result_override_reason="Official Super Over result.",
     )
 
-    table = calculate_standings(
-        service.repo.connection, core["competition"]
-    )
+    table = calculate_standings(service.repo.connection, core["competition"])
     winner = next(row for row in table if row["team_id"] == core["home"])
     loser = next(row for row in table if row["team_id"] == core["away"])
     assert winner["won"] == 1 and winner["tied"] == 0
@@ -887,9 +923,7 @@ def test_knockout_only_ruleset_has_no_standings(
     service.repo.rulesets.update(core["ruleset"], {"has_standings": 0})
 
     # A knockout-only competition returns no rows instead of a misleading table.
-    assert calculate_standings(
-        service.repo.connection, core["competition"]
-    ) == []
+    assert calculate_standings(service.repo.connection, core["competition"]) == []
 
 
 def test_t20_nrr_credits_an_all_out_team_with_full_allocation(
@@ -905,19 +939,27 @@ def test_t20_nrr_credits_an_all_out_team_with_full_allocation(
     # This test reuses the Hundred ruleset, so adopt the T20 six-ball rate unit.
     service.repo.rulesets.update(core["ruleset"], {"balls_per_rate_unit": 6})
     service.save_innings(
-        match_id=core["match"], innings_number=1,
-        batting_team_id=core["home"], bowling_team_id=core["away"],
-        runs=120, wickets=10, balls=60, innings_status="Completed",
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=120,
+        wickets=10,
+        balls=60,
+        innings_status="Completed",
     )
     service.save_innings(
-        match_id=core["match"], innings_number=2,
-        batting_team_id=core["away"], bowling_team_id=core["home"],
-        runs=121, wickets=0, balls=60, innings_status="Completed",
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=121,
+        wickets=0,
+        balls=60,
+        innings_status="Completed",
     )
 
-    table = calculate_standings(
-        service.repo.connection, core["competition"]
-    )
+    table = calculate_standings(service.repo.connection, core["competition"])
     home = next(row for row in table if row["team_id"] == core["home"])
     away = next(row for row in table if row["team_id"] == core["away"])
     # Home: 120 from credited 120 balls; away: 121 from 60 balls.
@@ -936,27 +978,39 @@ def test_revised_target_match_is_excluded_from_nrr(
     """
     assign_core_match_format(service, core, "T20")
     service.save_innings(
-        match_id=core["match"], innings_number=1,
-        batting_team_id=core["home"], bowling_team_id=core["away"],
-        runs=160, wickets=6, balls=120,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=160,
+        wickets=6,
+        balls=120,
         innings_status="Completed",
     )
     service.save_match(
-        entity_id=core["match"], competition_id=core["competition"],
-        match_date="2026-07-20", venue_id=core["venue"],
-        home_team_id=core["home"], away_team_id=core["away"],
-        scheduled_balls=120, revised_balls=60,
-        revised_target_runs=80, result_method="DLS",
+        entity_id=core["match"],
+        competition_id=core["competition"],
+        match_date="2026-07-20",
+        venue_id=core["venue"],
+        home_team_id=core["home"],
+        away_team_id=core["away"],
+        scheduled_balls=120,
+        revised_balls=60,
+        revised_target_runs=80,
+        result_method="DLS",
     )
     service.save_innings(
-        match_id=core["match"], innings_number=2,
-        batting_team_id=core["away"], bowling_team_id=core["home"],
-        runs=81, wickets=3, balls=55, innings_status="Completed",
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=81,
+        wickets=3,
+        balls=55,
+        innings_status="Completed",
     )
 
-    table = calculate_standings(
-        service.repo.connection, core["competition"]
-    )
+    table = calculate_standings(service.repo.connection, core["competition"])
     assert all(row["played"] == 1 for row in table)
     assert all(row["net_run_rate"] is None for row in table)
     assert "net_run_rate" not in table_to_csv(table).splitlines()[0]
@@ -980,19 +1034,29 @@ def test_ruleset_restrictions_are_enforced_for_match_outcomes(
     )
     with pytest.raises(ValidationError, match="revised targets"):
         service.save_match(
-            entity_id=core["match"], competition_id=core["competition"],
-            match_date="2026-07-20", venue_id=core["venue"],
-            home_team_id=core["home"], away_team_id=core["away"],
-            revised_target_runs=80, result_method="DLS",
+            entity_id=core["match"],
+            competition_id=core["competition"],
+            match_date="2026-07-20",
+            venue_id=core["venue"],
+            home_team_id=core["home"],
+            away_team_id=core["away"],
+            revised_target_runs=80,
+            result_method="DLS",
         )
     with pytest.raises(ValidationError, match="tie-break winner"):
         service.save_match(
-            entity_id=core["match"], competition_id=core["competition"],
-            match_date="2026-07-20", venue_id=core["venue"],
-            home_team_id=core["home"], away_team_id=core["away"],
-            match_status="Completed", winning_team_id=core["home"],
-            result_type="Tie", result_method="Super Over",
-            result_source="Manual", result_override_reason="Official result.",
+            entity_id=core["match"],
+            competition_id=core["competition"],
+            match_date="2026-07-20",
+            venue_id=core["venue"],
+            home_team_id=core["home"],
+            away_team_id=core["away"],
+            match_status="Completed",
+            winning_team_id=core["home"],
+            result_type="Tie",
+            result_method="Super Over",
+            result_source="Manual",
+            result_override_reason="Official result.",
         )
 
 
@@ -1007,22 +1071,30 @@ def test_non_standing_tie_awaits_an_official_tie_break(
     """
     service.repo.rulesets.update(core["ruleset"], {"ties_may_stand": 0})
     service.save_innings(
-        match_id=core["match"], innings_number=1,
-        batting_team_id=core["home"], bowling_team_id=core["away"],
-        runs=130, wickets=7, balls=100, completed=True,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=130,
+        wickets=7,
+        balls=100,
+        completed=True,
     )
     service.save_innings(
-        match_id=core["match"], innings_number=2,
-        batting_team_id=core["away"], bowling_team_id=core["home"],
-        runs=130, wickets=8, balls=100, completed=True,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=130,
+        wickets=8,
+        balls=100,
+        completed=True,
     )
 
     # The score fact remains calculable, but no official table result exists yet.
     assert service.derive_match_result(core["match"])["result_type"] == "Tie"
     assert service.repo.matches.get(core["match"])["result_type"] is None
-    table = calculate_standings(
-        service.repo.connection, core["competition"]
-    )
+    table = calculate_standings(service.repo.connection, core["competition"])
     assert all(row["played"] == 0 for row in table)
 
 
@@ -1047,9 +1119,12 @@ def test_disabling_nrr_removes_it_from_ranking_and_export(
     ruleset = service.repo.rulesets.get(ruleset_id)
     assert ruleset["uses_net_run_rate"] == 0
     assert ruleset["table_sort_order"] == "points,wins"
-    assert table_to_csv(
-        [{"team": "Example", "played": 0, "points": 0, "net_run_rate": None}]
-    ).splitlines()[0] == "team,played,won,lost,tied,no_result,points"
+    assert (
+        table_to_csv(
+            [{"team": "Example", "played": 0, "points": 0, "net_run_rate": None}]
+        ).splitlines()[0]
+        == "team,played,won,lost,tied,no_result,points"
+    )
 
 
 @pytest.mark.parametrize(
@@ -1089,16 +1164,23 @@ def test_match_validation(service: CricketService, core: dict[str, int]) -> None
     """
     with pytest.raises(ValidationError, match="cannot play itself"):
         service.save_match(
-            competition_id=core["competition"], match_date="2026-07-21",
-            home_team_id=core["home"], away_team_id=core["home"],
+            competition_id=core["competition"],
+            match_date="2026-07-21",
+            home_team_id=core["home"],
+            away_team_id=core["home"],
         )
     with pytest.raises(ValidationError, match="two innings"):
         service.save_match(
-            entity_id=core["match"], competition_id=core["competition"],
-            match_date="2026-07-20", venue_id=core["venue"],
-            home_team_id=core["home"], away_team_id=core["away"],
-            match_stage="League", match_status="Completed",
-            winning_team_id=core["home"], result_type="Runs",
+            entity_id=core["match"],
+            competition_id=core["competition"],
+            match_date="2026-07-20",
+            venue_id=core["venue"],
+            home_team_id=core["home"],
+            away_team_id=core["away"],
+            match_stage="League",
+            match_status="Completed",
+            winning_team_id=core["home"],
+            result_type="Runs",
             result_margin_value=1,
         )
 
@@ -1142,8 +1224,14 @@ def test_league_table_csv_contains_displayed_rows(
     ]
     assert rows[0]["points"] == "4"
     assert list(rows[0]) == [
-        "team", "played", "won", "lost", "tied", "no_result",
-        "points", "net_run_rate",
+        "team",
+        "played",
+        "won",
+        "lost",
+        "tied",
+        "no_result",
+        "points",
+        "net_run_rate",
     ]
 
 
@@ -1165,31 +1253,52 @@ def test_combined_gender_table_sums_franchises_and_recalculates_nrr(
     )
     complete_match(service, core)
     women_home = service.save_team(
-        name="Franchise A", country_id=core["country"], gender="Women",
+        name="Franchise A",
+        country_id=core["country"],
+        gender="Women",
         home_venue_id=core["venue"],
     )
     women_away = service.save_team(
-        name="Franchise B", country_id=core["country"], gender="Women",
+        name="Franchise B",
+        country_id=core["country"],
+        gender="Women",
         home_venue_id=core["venue"],
     )
     women_competition = service.save_competition(
-        name="Women's Competition", season="2026", ruleset_id=core["ruleset"],
-        gender="Women", format="The Hundred", country_id=core["country"],
+        name="Women's Competition",
+        season="2026",
+        ruleset_id=core["ruleset"],
+        gender="Women",
+        format="The Hundred",
+        country_id=core["country"],
     )
     women_match = service.save_match(
-        competition_id=women_competition, match_date="2026-07-21",
-        venue_id=core["venue"], home_team_id=women_home,
-        away_team_id=women_away, match_stage="League",
+        competition_id=women_competition,
+        match_date="2026-07-21",
+        venue_id=core["venue"],
+        home_team_id=women_home,
+        away_team_id=women_away,
+        match_stage="League",
         match_status="Scheduled",
     )
     service.save_innings(
-        match_id=women_match, innings_number=1, batting_team_id=women_home,
-        bowling_team_id=women_away, runs=137, wickets=6, balls=100,
+        match_id=women_match,
+        innings_number=1,
+        batting_team_id=women_home,
+        bowling_team_id=women_away,
+        runs=137,
+        wickets=6,
+        balls=100,
         completed=True,
     )
     service.save_innings(
-        match_id=women_match, innings_number=2, batting_team_id=women_away,
-        bowling_team_id=women_home, runs=138, wickets=6, balls=100,
+        match_id=women_match,
+        innings_number=2,
+        batting_team_id=women_away,
+        bowling_team_id=women_home,
+        runs=138,
+        wickets=6,
+        balls=100,
         completed=True,
     )
 
@@ -1198,9 +1307,9 @@ def test_combined_gender_table_sums_franchises_and_recalculates_nrr(
         core["competition"],
     )
 
-    assert set(combined_competition_ids(
-        service.repo.connection, core["competition"]
-    )) == {core["competition"], women_competition}
+    assert set(
+        combined_competition_ids(service.repo.connection, core["competition"])
+    ) == {core["competition"], women_competition}
     assert [row["team"] for row in combined] == ["Franchise A", "Franchise B"]
     assert all(row["played"] == 2 for row in combined)
     assert all(row["won"] == 1 and row["lost"] == 1 for row in combined)
@@ -1225,21 +1334,22 @@ def test_csv_exports_separate_matches_and_innings(
     assert "innings_number,batting_team,bowling_team" in export_csv(
         service.repo.connection, "innings"
     )
-    innings_header = export_csv(
-        service.repo.connection, "innings"
-    ).splitlines()[0].split(",")
+    innings_header = (
+        export_csv(service.repo.connection, "innings").splitlines()[0].split(",")
+    )
     assert "notes" not in innings_header
     assert "innings_status" in innings_header
     match_header = match_export.splitlines()[0].split(",")
     assert {
-        "scheduled_balls", "revised_balls", "target_runs", "revised_target_runs",
+        "scheduled_balls",
+        "revised_balls",
+        "target_runs",
+        "revised_target_runs",
     } <= set(match_header)
     assert set(DATASETS) >= {"matches", "innings"}
 
 
-def import_dataset_folder(
-    service: CricketService, folder: Path
-) -> dict[str, object]:
+def import_dataset_folder(service: CricketService, folder: Path) -> dict[str, object]:
     """Import one self-contained CSV folder in dependency order.
 
     :param service: Cricket service.
@@ -1247,15 +1357,20 @@ def import_dataset_folder(
     :return: Import results keyed by dataset name.
     """
     order = (
-        "countries", "venues", "teams", "competition_rulesets",
-        "competitions", "matches", "innings",
+        "countries",
+        "venues",
+        "teams",
+        "competition_rulesets",
+        "competitions",
+        "matches",
+        "innings",
     )
     results: dict[str, object] = {}
     for dataset in order:
         # Every sample follows the same order users can apply through the CLI.
-        results[dataset] = CricketImporter(
-            service.repo.connection
-        ).import_csv(dataset, (folder / f"{dataset}.csv").read_bytes())
+        results[dataset] = CricketImporter(service.repo.connection).import_csv(
+            dataset, (folder / f"{dataset}.csv").read_bytes()
+        )
     return results
 
 
@@ -1307,9 +1422,7 @@ def test_updated_hundred_import_folders_remain_compatible(
     for folder_name in ("HUNDRED-MEN-2026", "HUNDRED-WOMEN-2026"):
         # Shared reference rows may skip on the second folder, but none may fail.
         all_results.extend(
-            import_dataset_folder(
-                service, imports_root / folder_name
-            ).values()
+            import_dataset_folder(service, imports_root / folder_name).values()
         )
 
     assert all(not result.errors for result in all_results)
@@ -1327,21 +1440,32 @@ def test_csv_exports_can_be_filtered_by_competition(
     """
     complete_match(service, core)
     other_home = service.save_team(
-        name="Manchester Originals Men", country_id=core["country"],
-        gender="Men", home_venue_id=core["venue"],
+        name="Manchester Originals Men",
+        country_id=core["country"],
+        gender="Men",
+        home_venue_id=core["venue"],
     )
     other_away = service.save_team(
-        name="Northern Superchargers Men", country_id=core["country"],
-        gender="Men", home_venue_id=core["venue"],
+        name="Northern Superchargers Men",
+        country_id=core["country"],
+        gender="Men",
+        home_venue_id=core["venue"],
     )
     other_competition = service.save_competition(
-        name="Other Competition", season="2026", ruleset_id=core["ruleset"],
-        gender="Men", format="The Hundred", country_id=core["country"],
+        name="Other Competition",
+        season="2026",
+        ruleset_id=core["ruleset"],
+        gender="Men",
+        format="The Hundred",
+        country_id=core["country"],
     )
     service.save_match(
-        competition_id=other_competition, match_date="2026-07-21",
-        venue_id=core["venue"], home_team_id=other_home,
-        away_team_id=other_away, match_stage="League",
+        competition_id=other_competition,
+        match_date="2026-07-21",
+        venue_id=core["venue"],
+        home_team_id=other_home,
+        away_team_id=other_away,
+        match_stage="League",
         match_status="Scheduled",
     )
 
@@ -1349,9 +1473,7 @@ def test_csv_exports_can_be_filtered_by_competition(
     matches = list(
         csv.DictReader(
             io.StringIO(
-                export_csv(
-                    service.repo.connection, "matches", core["competition"]
-                )
+                export_csv(service.repo.connection, "matches", core["competition"])
             )
         )
     )
@@ -1365,9 +1487,7 @@ def test_csv_exports_can_be_filtered_by_competition(
     competitions = list(
         csv.DictReader(
             io.StringIO(
-                export_csv(
-                    service.repo.connection, "competitions", core["competition"]
-                )
+                export_csv(service.repo.connection, "competitions", core["competition"])
             )
         )
     )
@@ -1375,11 +1495,10 @@ def test_csv_exports_can_be_filtered_by_competition(
     assert len(matches) == 1
     assert matches[0]["home_team"] == "London Spirit Men"
     assert {row["name"] for row in teams} == {
-        "London Spirit Men", "Oval Invincibles Men",
+        "London Spirit Men",
+        "Oval Invincibles Men",
     }
-    assert [row["name"] for row in competitions] == [
-        "The Hundred Men's Competition"
-    ]
+    assert [row["name"] for row in competitions] == ["The Hundred Men's Competition"]
 
 
 def test_csv_export_rejects_unknown_competition(
@@ -1426,9 +1545,7 @@ def test_ui_save_commits_before_requesting_rerun(
     # The transaction has already ended successfully despite the rerun interruption.
     assert service.repo.connection.in_transaction is False
     assert session_state["_pending_success"] == "Country saved."
-    assert any(
-        row["name"] == "Committed Country" for row in service.list_countries()
-    )
+    assert any(row["name"] == "Committed Country" for row in service.list_countries())
 
 
 def test_reset_competition_editor_clears_selection_and_form(
@@ -1588,7 +1705,12 @@ def test_request_host_enables_read_only_mode(
     context = type(
         "Context",
         (),
-        {"headers": {"Host": "internal:8501", "X-Forwarded-Host": "demo.streamlit.app"}},
+        {
+            "headers": {
+                "Host": "internal:8501",
+                "X-Forwarded-Host": "demo.streamlit.app",
+            }
+        },
     )()
     monkeypatch.setattr(tracker_app.st, "context", context)
 
@@ -1745,9 +1867,7 @@ def test_negative_runs_reach_service_validation_and_are_not_saved(
         error_key=error_key,
     )
 
-    assert session_state[error_key] == (
-        "Runs must be a whole number of zero or more."
-    )
+    assert session_state[error_key] == ("Runs must be a whole number of zero or more.")
     assert displayed == [session_state[error_key]]
     assert service.list_innings(core["match"]) == []
 
@@ -1769,9 +1889,7 @@ def test_editable_numeric_controls_do_not_silently_clamp_domain_values() -> None
             continue
         keywords = {keyword.arg: keyword.value for keyword in node.keywords}
         disabled = keywords.get("disabled")
-        is_read_only = (
-            isinstance(disabled, ast.Constant) and disabled.value is True
-        )
+        is_read_only = isinstance(disabled, ast.Constant) and disabled.value is True
         # Read-only calculated displays may retain harmless presentation bounds.
         if not is_read_only and {"min_value", "max_value"} & set(keywords):
             bounded_editable_controls.append(node.lineno)
@@ -1799,7 +1917,9 @@ def test_export_dataset_change_resets_custom_file_stem(
     assert session_state["export_file_stem"] == "innings"
 
 
-def test_csv_validation_reports_unknown_references(connection: sqlite3.Connection) -> None:
+def test_csv_validation_reports_unknown_references(
+    connection: sqlite3.Connection,
+) -> None:
     """Return a clear row error for missing references.
 
     :param connection: Open database connection.
@@ -1901,8 +2021,10 @@ def test_match_form_team_options_preserve_duplicate_gendered_names(
     :return: None.
     """
     duplicate = service.save_team(
-        name="London Spirit Men", country_id=core["country"],
-        gender="Women", home_venue_id=core["venue"],
+        name="London Spirit Men",
+        country_id=core["country"],
+        gender="Women",
+        home_venue_id=core["venue"],
     )
 
     # Gender-qualified labels prevent one dictionary entry replacing the other.
@@ -1916,17 +2038,18 @@ def test_match_form_team_options_match_competition_gender(
 ) -> None:
     """Offer only teams matching the selected competition's gender."""
     women_team = service.save_team(
-        name="London Spirit Women", country_id=core["country"],
-        gender="Women", home_venue_id=core["venue"],
+        name="London Spirit Women",
+        country_id=core["country"],
+        gender="Women",
+        home_venue_id=core["venue"],
     )
     competition = next(
-        row for row in service.list_competitions()
+        row
+        for row in service.list_competitions()
         if int(row["id"]) == core["competition"]
     )
 
-    options = tracker_app._competition_team_options(
-        service.list_teams(), competition
-    )
+    options = tracker_app._competition_team_options(service.list_teams(), competition)
 
     assert set(options.values()) == {core["home"], core["away"]}
     assert women_team not in options.values()
@@ -1937,15 +2060,20 @@ def test_match_rejects_teams_from_another_gender(
 ) -> None:
     """Prevent callers bypassing the form's competition-gender filter."""
     women_team = service.save_team(
-        name="London Spirit Women", country_id=core["country"],
-        gender="Women", home_venue_id=core["venue"],
+        name="London Spirit Women",
+        country_id=core["country"],
+        gender="Women",
+        home_venue_id=core["venue"],
     )
 
     with pytest.raises(ValidationError, match="match the competition gender"):
         service.save_match(
-            competition_id=core["competition"], match_date="2026-07-21",
-            venue_id=core["venue"], home_team_id=core["home"],
-            away_team_id=women_team, match_stage="League",
+            competition_id=core["competition"],
+            match_date="2026-07-21",
+            venue_id=core["venue"],
+            home_team_id=core["home"],
+            away_team_id=women_team,
+            match_stage="League",
             match_status="Scheduled",
         )
 
@@ -2061,16 +2189,25 @@ def test_match_team_cells_are_styled_by_result() -> None:
     """
     rows = [
         {
-            "home_team_id": 1, "away_team_id": 2, "winning_team_id": 1,
-            "result_type": "Runs", "match_status": "Completed",
+            "home_team_id": 1,
+            "away_team_id": 2,
+            "winning_team_id": 1,
+            "result_type": "Runs",
+            "match_status": "Completed",
         },
         {
-            "home_team_id": 3, "away_team_id": 4, "winning_team_id": None,
-            "result_type": "Tie", "match_status": "Completed",
+            "home_team_id": 3,
+            "away_team_id": 4,
+            "winning_team_id": None,
+            "result_type": "Tie",
+            "match_status": "Completed",
         },
         {
-            "home_team_id": 5, "away_team_id": 6, "winning_team_id": None,
-            "result_type": "Abandoned", "match_status": "Abandoned",
+            "home_team_id": 5,
+            "away_team_id": 6,
+            "winning_team_id": None,
+            "result_type": "Abandoned",
+            "match_status": "Abandoned",
         },
     ]
     frame = pd.DataFrame(
@@ -2165,16 +2302,12 @@ def test_innings_import_uses_competition_date_and_gender(
         "London Spirit Men,Oval Invincibles Men,150,6,100,,,1\n"
     )
 
-    result = CricketImporter(service.repo.connection).import_csv(
-        "innings", content
-    )
+    result = CricketImporter(service.repo.connection).import_csv("innings", content)
 
     assert result.imported == 1
     assert result.skipped == 0
     assert result.errors == []
-    innings = service.repo.connection.execute(
-        "SELECT * FROM innings"
-    ).fetchone()
+    innings = service.repo.connection.execute("SELECT * FROM innings").fetchone()
     assert innings["match_id"] == core["match"]
     assert innings["batting_team_id"] == core["home"]
     assert innings["bowling_team_id"] == core["away"]
@@ -2196,16 +2329,12 @@ def test_planned_innings_import_allows_blank_details(
         "London Spirit Men,Oval Invincibles Men,1,,,,,,,,False\n"
     )
 
-    result = CricketImporter(service.repo.connection).import_csv(
-        "innings", content
-    )
+    result = CricketImporter(service.repo.connection).import_csv("innings", content)
 
     assert result.imported == 1
     assert result.skipped == 0
     assert result.errors == []
-    innings = service.repo.connection.execute(
-        "SELECT * FROM innings"
-    ).fetchone()
+    innings = service.repo.connection.execute("SELECT * FROM innings").fetchone()
     assert innings["match_id"] == core["match"]
     assert innings["batting_team_id"] is None
     assert innings["bowling_team_id"] is None
@@ -2227,20 +2356,34 @@ def test_completed_match_result_is_derived_from_innings(
     """
     # A completed defence supplies all facts needed for a run-margin result.
     service.save_innings(
-        match_id=core["match"], innings_number=1, batting_team_id=core["home"],
-        bowling_team_id=core["away"], runs=150, wickets=6, balls=100,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=150,
+        wickets=6,
+        balls=100,
         completed=True,
     )
     service.save_innings(
-        match_id=core["match"], innings_number=2, batting_team_id=core["away"],
-        bowling_team_id=core["home"], runs=137, wickets=8, balls=100,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=137,
+        wickets=8,
+        balls=100,
         completed=True,
     )
     service.save_match(
-        entity_id=core["match"], competition_id=core["competition"],
-        match_date="2026-07-20", venue_id=core["venue"],
-        home_team_id=core["home"], away_team_id=core["away"],
-        match_stage="League", match_status="Completed",
+        entity_id=core["match"],
+        competition_id=core["competition"],
+        match_date="2026-07-20",
+        venue_id=core["venue"],
+        home_team_id=core["home"],
+        away_team_id=core["away"],
+        match_stage="League",
+        match_status="Completed",
     )
 
     match = service.repo.matches.get(core["match"])
@@ -2262,13 +2405,23 @@ def test_completing_both_innings_updates_match_result_immediately(
     """
     # The fixture begins scheduled and should not require a separate match-form save.
     service.save_innings(
-        match_id=core["match"], innings_number=1, batting_team_id=core["home"],
-        bowling_team_id=core["away"], runs=165, wickets=5, balls=100,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=165,
+        wickets=5,
+        balls=100,
         completed=True,
     )
     service.save_innings(
-        match_id=core["match"], innings_number=2, batting_team_id=core["away"],
-        bowling_team_id=core["home"], runs=160, wickets=9, balls=100,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=160,
+        wickets=9,
+        balls=100,
         completed=True,
     )
 
@@ -2296,8 +2449,13 @@ def test_one_completed_innings_does_not_complete_match(
     """
     # One completed innings is insufficient evidence of a completed match.
     service.save_innings(
-        match_id=core["match"], innings_number=1, batting_team_id=core["home"],
-        bowling_team_id=core["away"], runs=165, wickets=5, balls=100,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=165,
+        wickets=5,
+        balls=100,
         completed=True,
     )
 
@@ -2316,22 +2474,38 @@ def test_uncompleting_innings_clears_calculated_result(
     :return: None.
     """
     service.save_innings(
-        match_id=core["match"], innings_number=1, batting_team_id=core["home"],
-        bowling_team_id=core["away"], runs=165, wickets=5, balls=100,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=165,
+        wickets=5,
+        balls=100,
         completed=True,
     )
     second_id = service.save_innings(
-        match_id=core["match"], innings_number=2, batting_team_id=core["away"],
-        bowling_team_id=core["home"], runs=160, wickets=9, balls=100,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=160,
+        wickets=9,
+        balls=100,
         completed=True,
     )
     assert service.repo.matches.get(core["match"])["result_type"] == "Runs"
 
     # Even a full ball allocation is no longer conclusive after an explicit uncomplete.
     service.save_innings(
-        entity_id=second_id, match_id=core["match"], innings_number=2,
-        batting_team_id=core["away"], bowling_team_id=core["home"],
-        runs=160, wickets=9, balls=100, completed=False,
+        entity_id=second_id,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=160,
+        wickets=9,
+        balls=100,
+        completed=False,
     )
 
     match = service.repo.matches.get(core["match"])
@@ -2353,20 +2527,34 @@ def test_successful_chase_is_derived_before_completed_flag(
     """
     # Reaching the target conclusively ends an otherwise unmarked second innings.
     service.save_innings(
-        match_id=core["match"], innings_number=1, batting_team_id=core["home"],
-        bowling_team_id=core["away"], runs=157, wickets=7, balls=100,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=157,
+        wickets=7,
+        balls=100,
         completed=True,
     )
     service.save_innings(
-        match_id=core["match"], innings_number=2, batting_team_id=core["away"],
-        bowling_team_id=core["home"], runs=158, wickets=6, balls=94,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=158,
+        wickets=6,
+        balls=94,
         completed=False,
     )
     service.save_match(
-        entity_id=core["match"], competition_id=core["competition"],
-        match_date="2026-07-20", venue_id=core["venue"],
-        home_team_id=core["home"], away_team_id=core["away"],
-        match_stage="League", match_status="Completed",
+        entity_id=core["match"],
+        competition_id=core["competition"],
+        match_date="2026-07-20",
+        venue_id=core["venue"],
+        home_team_id=core["home"],
+        away_team_id=core["away"],
+        match_stage="League",
+        match_status="Completed",
     )
 
     match = service.repo.matches.get(core["match"])
@@ -2386,20 +2574,34 @@ def test_incomplete_chase_does_not_create_result(
     """
     # A lower partial score is not evidence that the first batting side won.
     service.save_innings(
-        match_id=core["match"], innings_number=1, batting_team_id=core["home"],
-        bowling_team_id=core["away"], runs=157, wickets=7, balls=100,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=157,
+        wickets=7,
+        balls=100,
         completed=True,
     )
     service.save_innings(
-        match_id=core["match"], innings_number=2, batting_team_id=core["away"],
-        bowling_team_id=core["home"], runs=120, wickets=3, balls=72,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=120,
+        wickets=3,
+        balls=72,
         completed=False,
     )
     service.save_match(
-        entity_id=core["match"], competition_id=core["competition"],
-        match_date="2026-07-20", venue_id=core["venue"],
-        home_team_id=core["home"], away_team_id=core["away"],
-        match_stage="League", match_status="Completed",
+        entity_id=core["match"],
+        competition_id=core["competition"],
+        match_date="2026-07-20",
+        venue_id=core["venue"],
+        home_team_id=core["home"],
+        away_team_id=core["away"],
+        match_stage="League",
+        match_status="Completed",
     )
 
     match = service.repo.matches.get(core["match"])
@@ -2418,11 +2620,16 @@ def test_abandoned_match_override_does_not_require_innings(
     """
     # Exceptional outcomes use an explained manual override instead of calculation.
     service.save_match(
-        entity_id=core["match"], competition_id=core["competition"],
-        match_date="2026-07-20", venue_id=core["venue"],
-        home_team_id=core["home"], away_team_id=core["away"],
-        match_stage="League", match_status="Abandoned",
-        result_type="Abandoned", result_method="Other",
+        entity_id=core["match"],
+        competition_id=core["competition"],
+        match_date="2026-07-20",
+        venue_id=core["venue"],
+        home_team_id=core["home"],
+        away_team_id=core["away"],
+        match_stage="League",
+        match_status="Abandoned",
+        result_type="Abandoned",
+        result_method="Other",
         result_source="Manual",
         result_override_reason="Match abandoned without a ball bowled.",
     )
@@ -2449,11 +2656,16 @@ def test_abandoned_result_is_credited_when_status_was_scheduled(
     service.save_innings(match_id=core["match"], innings_number=2, completed=False)
     # Selecting the official result is sufficient; users need not duplicate its status.
     service.save_match(
-        entity_id=core["match"], competition_id=core["competition"],
-        match_date="2026-07-20", venue_id=core["venue"],
-        home_team_id=core["home"], away_team_id=core["away"],
-        match_stage="League", match_status="Scheduled",
-        result_type="Abandoned", result_method="Other",
+        entity_id=core["match"],
+        competition_id=core["competition"],
+        match_date="2026-07-20",
+        venue_id=core["venue"],
+        home_team_id=core["home"],
+        away_team_id=core["away"],
+        match_stage="League",
+        match_status="Scheduled",
+        result_type="Abandoned",
+        result_method="Other",
         result_source="Manual",
         result_override_reason="Match abandoned without a ball bowled.",
     )
@@ -2477,47 +2689,80 @@ def test_innings_edit_recalculates_result_but_preserves_manual_override(
     :return: None.
     """
     service.save_innings(
-        match_id=core["match"], innings_number=1, batting_team_id=core["home"],
-        bowling_team_id=core["away"], runs=100, wickets=8, balls=100,
+        match_id=core["match"],
+        innings_number=1,
+        batting_team_id=core["home"],
+        bowling_team_id=core["away"],
+        runs=100,
+        wickets=8,
+        balls=100,
         completed=True,
     )
     second_id = service.save_innings(
-        match_id=core["match"], innings_number=2, batting_team_id=core["away"],
-        bowling_team_id=core["home"], runs=100, wickets=9, balls=100,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=100,
+        wickets=9,
+        balls=100,
         completed=True,
     )
     service.save_match(
-        entity_id=core["match"], competition_id=core["competition"],
-        match_date="2026-07-20", venue_id=core["venue"],
-        home_team_id=core["home"], away_team_id=core["away"],
-        match_stage="League", match_status="Completed",
+        entity_id=core["match"],
+        competition_id=core["competition"],
+        match_date="2026-07-20",
+        venue_id=core["venue"],
+        home_team_id=core["home"],
+        away_team_id=core["away"],
+        match_stage="League",
+        match_status="Completed",
     )
     assert service.repo.matches.get(core["match"])["result_type"] == "Tie"
 
     # Correcting the chase immediately replaces the generated tie with a wicket result.
     service.save_innings(
-        entity_id=second_id, match_id=core["match"], innings_number=2,
-        batting_team_id=core["away"], bowling_team_id=core["home"],
-        runs=101, wickets=9, balls=100, completed=True,
+        entity_id=second_id,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=101,
+        wickets=9,
+        balls=100,
+        completed=True,
     )
     assert service.repo.matches.get(core["match"])["result_type"] == "Wickets"
 
     # An official tie-break outcome remains stored through later innings corrections.
     service.save_match(
-        entity_id=core["match"], competition_id=core["competition"],
-        match_date="2026-07-20", venue_id=core["venue"],
-        home_team_id=core["home"], away_team_id=core["away"],
-        match_stage="League", match_status="Completed",
-        winning_team_id=core["home"], result_type="Wickets",
-        result_margin_value=1, result_margin_type="Wickets",
-        result_method="Super Over", result_source="Manual",
+        entity_id=core["match"],
+        competition_id=core["competition"],
+        match_date="2026-07-20",
+        venue_id=core["venue"],
+        home_team_id=core["home"],
+        away_team_id=core["away"],
+        match_stage="League",
+        match_status="Completed",
+        winning_team_id=core["home"],
+        result_type="Wickets",
+        result_margin_value=1,
+        result_margin_type="Wickets",
+        result_method="Super Over",
+        result_source="Manual",
         result_override_reason="Official Super Over result.",
         _defer_completion_validation=True,
     )
     service.save_innings(
-        entity_id=second_id, match_id=core["match"], innings_number=2,
-        batting_team_id=core["away"], bowling_team_id=core["home"],
-        runs=99, wickets=9, balls=100, completed=True,
+        entity_id=second_id,
+        match_id=core["match"],
+        innings_number=2,
+        batting_team_id=core["away"],
+        bowling_team_id=core["home"],
+        runs=99,
+        wickets=9,
+        balls=100,
+        completed=True,
     )
     match = service.repo.matches.get(core["match"])
     assert match["winning_team_id"] == core["home"]

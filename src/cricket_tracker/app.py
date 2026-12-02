@@ -2493,7 +2493,7 @@ def _main_navigation() -> str:
         "CSV Import",
         "CSV Export",
     ]
-    # Style Streamlit's horizontal radio as the tab strip used by the tracker family.
+    # Streamlit wraps each radio label in newer releases. Support both layouts.
     st.markdown(
         """
         <style>
@@ -2513,15 +2513,18 @@ def _main_navigation() -> str:
         .st-key-main_navigation {
             margin-bottom: -0.5rem;
         }
-        div[role="radiogroup"] {
+        .st-key-main_navigation [role="radiogroup"] {
             display: flex;
             gap: 0;
             width: 100%;
             border-bottom: 1px solid rgba(49, 51, 63, 0.2);
             margin: 0 0 0.25rem;
         }
-        div[role="radiogroup"] > label {
+        .st-key-main_navigation [role="radiogroup"] > :is(label, div) {
             flex: 1 1 auto;
+        }
+        .st-key-main_navigation [role="radiogroup"] label {
+            display: flex;
             justify-content: center;
             padding: 0.6rem 0.75rem;
             margin: 0;
@@ -2530,19 +2533,21 @@ def _main_navigation() -> str:
             cursor: pointer;
             white-space: nowrap;
         }
-        div[role="radiogroup"] > label:hover {
+        .st-key-main_navigation [role="radiogroup"] label:hover {
             background: #f3f3f3;
         }
-        div[role="radiogroup"] > label:has(input:checked) {
+        .st-key-main_navigation [role="radiogroup"] label:has(input:checked) {
             color: inherit;
             background: #eeeeee;
             border-bottom-color: #ff4b4b;
             font-weight: 400;
         }
-        div[role="radiogroup"] input[type="radio"],
-        div[role="radiogroup"] label[data-baseweb="radio"] > div:first-child,
-        div[role="radiogroup"] label[data-baseweb="radio"] > span:first-child,
-        [data-testid="stRadioOption"] > div > div > div:first-child {
+        .st-key-main_navigation [role="radiogroup"] label:has(input:focus-visible) {
+            outline: 2px solid currentColor;
+            outline-offset: -2px;
+        }
+        .st-key-main_navigation label[data-baseweb="radio"] > :first-child:not(:has(input)),
+        .st-key-main_navigation label[data-testid="stRadioOption"] > div > div:first-child {
             display: none;
         }
         </style>

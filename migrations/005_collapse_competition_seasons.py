@@ -4,7 +4,6 @@ from typing import Any
 
 from yoyo import step
 
-
 MATCH_COLUMNS = """
     id, match_date, start_time, venue_id, home_team_id, away_team_id,
     match_stage, match_status, toss_winner_team_id, toss_decision,
@@ -66,7 +65,7 @@ def collapse_seasons(connection: Any) -> None:
         """
     )
     connection.execute(
-        f"""
+        """
         CREATE TABLE matches_new (
             id INTEGER PRIMARY KEY,
             competition_id INTEGER NOT NULL REFERENCES competitions_new(id) ON DELETE RESTRICT,
@@ -96,8 +95,8 @@ def collapse_seasons(connection: Any) -> None:
     )
     connection.execute(
         f"""
-        INSERT INTO matches_new (id, competition_id, {MATCH_COLUMNS.replace('id, ', '', 1)})
-        SELECT id, competition_season_id, {MATCH_COLUMNS.replace('id, ', '', 1)}
+        INSERT INTO matches_new (id, competition_id, {MATCH_COLUMNS.replace("id, ", "", 1)})
+        SELECT id, competition_season_id, {MATCH_COLUMNS.replace("id, ", "", 1)}
         FROM matches
         """
     )
@@ -137,7 +136,9 @@ def collapse_seasons(connection: Any) -> None:
     connection.execute(
         "CREATE INDEX matches_competition_date_idx ON matches(competition_id, match_date)"
     )
-    connection.execute("CREATE INDEX innings_match_idx ON innings(match_id, innings_number)")
+    connection.execute(
+        "CREATE INDEX innings_match_idx ON innings(match_id, innings_number)"
+    )
     connection.execute(
         "CREATE TABLE _competition_season_collapse_state (applied INTEGER NOT NULL)"
     )
@@ -198,7 +199,7 @@ def restore_seasons(connection: Any) -> None:
         f"""
         CREATE TABLE matches_old AS
         SELECT id, competition_id AS competition_season_id,
-               {MATCH_COLUMNS.replace('id, ', '', 1)}
+               {MATCH_COLUMNS.replace("id, ", "", 1)}
         FROM matches
         """
     )
@@ -225,7 +226,9 @@ def restore_seasons(connection: Any) -> None:
         "CREATE INDEX matches_season_date_idx "
         "ON matches(competition_season_id, match_date)"
     )
-    connection.execute("CREATE INDEX innings_match_idx ON innings(match_id, innings_number)")
+    connection.execute(
+        "CREATE INDEX innings_match_idx ON innings(match_id, innings_number)"
+    )
     connection.execute("DROP TABLE _competition_season_collapse_state")
 
 

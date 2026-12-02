@@ -34,9 +34,7 @@ def restore_ruleset_notes(connection: Any) -> None:
         ).fetchall()
     }
     if "notes" not in columns:
-        connection.execute(
-            "ALTER TABLE competition_rulesets ADD COLUMN notes TEXT"
-        )
+        connection.execute("ALTER TABLE competition_rulesets ADD COLUMN notes TEXT")
 
 
 steps = [step(remove_ruleset_notes, restore_ruleset_notes)]

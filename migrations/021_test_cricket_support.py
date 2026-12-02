@@ -153,7 +153,9 @@ def apply_test_support(connection: Any) -> None:
     )
     connection.execute("DROP TABLE matches")
     connection.execute("ALTER TABLE matches_new RENAME TO matches")
-    connection.execute("CREATE INDEX matches_competition_date_idx ON matches(competition_id, match_date)")
+    connection.execute(
+        "CREATE INDEX matches_competition_date_idx ON matches(competition_id, match_date)"
+    )
 
     connection.execute(
         """
@@ -189,7 +191,9 @@ def apply_test_support(connection: Any) -> None:
     )
     connection.execute("DROP TABLE innings")
     connection.execute("ALTER TABLE innings_new RENAME TO innings")
-    connection.execute("CREATE INDEX innings_match_idx ON innings(match_id, innings_number)")
+    connection.execute(
+        "CREATE INDEX innings_match_idx ON innings(match_id, innings_number)"
+    )
 
 
 def rollback_test_support(connection: Any) -> None:
