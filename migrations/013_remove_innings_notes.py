@@ -2,7 +2,6 @@
 
 from yoyo import step
 
-
 steps = [
     step(
         "ALTER TABLE innings DROP COLUMN notes",

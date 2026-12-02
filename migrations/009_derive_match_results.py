@@ -2,7 +2,6 @@
 
 from yoyo import step
 
-
 steps = [
     step(
         "ALTER TABLE matches ADD COLUMN result_method TEXT",
@@ -30,5 +29,5 @@ steps = [
             END;
         """,
         "SELECT 1",
-    )
+    ),
 ]

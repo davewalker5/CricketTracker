@@ -14,17 +14,29 @@ def test_match(service: CricketService) -> dict[str, int]:
     venue = service.save_venue(name="Test Ground", country_id=country)
     first = service.save_team(name="Team A", country_id=country, gender="Men")
     second = service.save_team(name="Team B", country_id=country, gender="Men")
-    ruleset = next(row for row in service.list_rulesets() if row["match_format_code"] == "TEST")
+    ruleset = next(
+        row for row in service.list_rulesets() if row["match_format_code"] == "TEST"
+    )
     competition = service.save_competition(
-        name="Test Series", season="2026", ruleset_id=ruleset["id"],
-        gender="Men", format="Test", country_id=country,
+        name="Test Series",
+        season="2026",
+        ruleset_id=ruleset["id"],
+        gender="Men",
+        format="Test",
+        country_id=country,
     )
     match = service.save_match(
-        competition_id=competition, match_date="2026-08-01", venue_id=venue,
-        home_team_id=first, away_team_id=second, match_status="Scheduled",
+        competition_id=competition,
+        match_date="2026-08-01",
+        venue_id=venue,
+        home_team_id=first,
+        away_team_id=second,
+        match_status="Scheduled",
     )
     return {
-        "match": match, "first": first, "second": second,
+        "match": match,
+        "first": first,
+        "second": second,
         "competition": competition,
     }
 
@@ -42,9 +54,14 @@ def innings(
     """Save one Test innings with the opposition derived from the fixture."""
     bowling = match["second"] if batting == match["first"] else match["first"]
     return service.save_innings(
-        match_id=match["match"], innings_number=number,
-        batting_team_id=batting, bowling_team_id=bowling,
-        runs=runs, wickets=wickets, balls=balls, innings_status=status,
+        match_id=match["match"],
+        innings_number=number,
+        batting_team_id=batting,
+        bowling_team_id=bowling,
+        runs=runs,
+        wickets=wickets,
+        balls=balls,
+        innings_status=status,
     )
 
 
@@ -123,9 +140,12 @@ def test_follow_on_and_innings_victory(
 ) -> None:
     """A valid follow-on changes the third-innings team and supports an innings win."""
     service.save_match(
-        entity_id=test_match["match"], competition_id=test_match["competition"],
-        match_date="2026-08-01", home_team_id=test_match["first"],
-        away_team_id=test_match["second"], match_status="Scheduled",
+        entity_id=test_match["match"],
+        competition_id=test_match["competition"],
+        match_date="2026-08-01",
+        home_team_id=test_match["first"],
+        away_team_id=test_match["second"],
+        match_status="Scheduled",
         follow_on_enforced=True,
     )
     innings(service, test_match, 1, test_match["first"], 500, 8, "Declared")
@@ -140,9 +160,10 @@ def test_follow_on_and_innings_victory(
     assert match["winning_team_id"] == test_match["first"]
     assert match["result_type"] == "Innings and Runs"
     assert match["result_margin_value"] == 50
-    assert service.result_description(
-        {**match, "winning_team_name": "Team A"}
-    ) == "Team A won by an innings and 50 runs"
+    assert (
+        service.result_description({**match, "winning_team_name": "Team A"})
+        == "Team A won by an innings and 50 runs"
+    )
 
 
 def test_follow_on_below_threshold_is_rejected(
@@ -150,9 +171,12 @@ def test_follow_on_below_threshold_is_rejected(
 ) -> None:
     """The configured lead threshold is enforced at the second innings."""
     service.save_match(
-        entity_id=test_match["match"], competition_id=test_match["competition"],
-        match_date="2026-08-01", home_team_id=test_match["first"],
-        away_team_id=test_match["second"], match_status="Scheduled",
+        entity_id=test_match["match"],
+        competition_id=test_match["competition"],
+        match_date="2026-08-01",
+        home_team_id=test_match["first"],
+        away_team_id=test_match["second"],
+        match_status="Scheduled",
         follow_on_enforced=True,
     )
     innings(service, test_match, 1, test_match["first"], 350, 10, "All Out")
@@ -171,9 +195,12 @@ def test_draw_is_explicit_and_level_in_progress_is_not_a_tie(
     assert service.derive_match_result(test_match["match"]) is None
 
     service.save_match(
-        entity_id=test_match["match"], competition_id=test_match["competition"],
-        match_date="2026-08-01", home_team_id=test_match["first"],
-        away_team_id=test_match["second"], match_status="Drawn",
+        entity_id=test_match["match"],
+        competition_id=test_match["competition"],
+        match_date="2026-08-01",
+        home_team_id=test_match["first"],
+        away_team_id=test_match["second"],
+        match_status="Drawn",
     )
     match = service.repo.matches.get(test_match["match"])
     assert match["result_type"] == "Draw"
@@ -187,9 +214,12 @@ def test_test_rejects_limited_overs_fields_and_invalid_order(
     """Test records cannot use revised targets or bypass chronological order."""
     with pytest.raises(ValidationError, match="do not use innings allocations"):
         service.save_match(
-            entity_id=test_match["match"], competition_id=test_match["competition"],
-            match_date="2026-08-01", home_team_id=test_match["first"],
-            away_team_id=test_match["second"], scheduled_balls=450,
+            entity_id=test_match["match"],
+            competition_id=test_match["competition"],
+            match_date="2026-08-01",
+            home_team_id=test_match["first"],
+            away_team_id=test_match["second"],
+            scheduled_balls=450,
         )
     with pytest.raises(ValidationError, match="numbered consecutively"):
         innings(service, test_match, 2, test_match["second"], 200, 10, "All Out")

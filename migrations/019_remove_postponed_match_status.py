@@ -4,7 +4,6 @@ from typing import Any
 
 from yoyo import step
 
-
 MATCH_COLUMNS = """
     id, competition_id, match_date, start_time, venue_id,
     home_team_id, away_team_id, match_stage, match_status,

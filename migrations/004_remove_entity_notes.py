@@ -4,7 +4,6 @@ from typing import Any
 
 from yoyo import step
 
-
 TABLES = ("venues", "teams", "competitions")
 
 

@@ -54,24 +54,41 @@ def core(service: CricketService):
     country = service.save_country(name="England", code="ENG")
     venue = service.save_venue(name="Lord's", city="London", country_id=country)
     home = service.save_team(
-        name="London Spirit Men", country_id=country,
-        gender="Men", home_venue_id=venue,
+        name="London Spirit Men",
+        country_id=country,
+        gender="Men",
+        home_venue_id=venue,
     )
     away = service.save_team(
-        name="Oval Invincibles Men", country_id=country,
-        gender="Men", home_venue_id=venue,
+        name="Oval Invincibles Men",
+        country_id=country,
+        gender="Men",
+        home_venue_id=venue,
     )
     ruleset = service.list_rulesets()[0]["id"]
     competition = service.save_competition(
-        name="The Hundred Men's Competition", season="2026", ruleset_id=ruleset,
-        gender="Men", format="The Hundred", country_id=country,
+        name="The Hundred Men's Competition",
+        season="2026",
+        ruleset_id=ruleset,
+        gender="Men",
+        format="The Hundred",
+        country_id=country,
     )
     match = service.save_match(
-        competition_id=competition, match_date="2026-07-20", venue_id=venue,
-        home_team_id=home, away_team_id=away,
-        match_stage="League", match_status="Scheduled",
+        competition_id=competition,
+        match_date="2026-07-20",
+        venue_id=venue,
+        home_team_id=home,
+        away_team_id=away,
+        match_stage="League",
+        match_status="Scheduled",
     )
     return {
-        "country": country, "venue": venue, "home": home, "away": away,
-        "competition": competition, "ruleset": ruleset, "match": match,
+        "country": country,
+        "venue": venue,
+        "home": home,
+        "away": away,
+        "competition": competition,
+        "ruleset": ruleset,
+        "match": match,
     }

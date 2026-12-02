@@ -31,7 +31,9 @@ def restore_short_name(connection: Any) -> None:
         row[1] for row in connection.execute("PRAGMA table_info(teams)").fetchall()
     }
     if "short_name" not in columns:
-        connection.execute("ALTER TABLE teams ADD COLUMN short_name TEXT COLLATE NOCASE")
+        connection.execute(
+            "ALTER TABLE teams ADD COLUMN short_name TEXT COLLATE NOCASE"
+        )
 
 
 steps = [step(remove_short_name, restore_short_name)]
